@@ -3,8 +3,11 @@
 // printToPDF. Wiki/external links are rendered as anchors but the print CSS
 // shows them as plain black text.
 
-import { renderMarkdown } from '../lib/markdown.mjs';
+import { renderMarkdown, setMathRenderer } from '../lib/markdown.mjs';
+import { mathNode } from './math.js';
 import { resolveAttachment } from '../lib/attach.mjs';
+
+setMathRenderer(mathNode);
 
 // `html`, when given, is the note as the app drew it (Dataview results,
 // diagrams and drawings as images); the export page's CSP keeps it inert.

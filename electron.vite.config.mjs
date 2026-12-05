@@ -62,6 +62,8 @@ export default defineConfig({
     root,
     plugins: [excalidrawFonts(), devInlineStyles()],
     build: {
+      // Fonts stay files (KaTeX has small ones): font-src allows 'self', not data:.
+      assetsInlineLimit: (file) => (/\.(woff2?|ttf)$/i.test(file) ? false : undefined),
       rollupOptions: {
         input: {
           index: resolve(root, 'index.html'),
