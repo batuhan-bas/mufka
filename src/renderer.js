@@ -3257,6 +3257,14 @@ function baseRow(n, depth) {
     selected: state.contentView === 'base' && state.base && state.base.rel === n.rel,
     open: () => openBase(n.rel),
     copy: { label: 'Copy embed', fn: () => { closeMenu(); copyText(`![[${leafOf(n.rel)}]]`, 'the embed'); } },
+    more: [SEP,
+      { label: 'Delete', danger: true, fn: () => { closeMenu(); askDialog({ heading: `Delete “${baseTitleOf(n.rel)}”?`, text: 'The base goes to the trash.', okLabel: 'Delete', danger: true }, async () => {
+        const r = await notesApi.remove(n.rel);
+        if (r && r.error) { showToast('Could not delete the base'); return; }
+        state.baseTexts.delete(n.rel);
+        if (state.base && state.base.rel === n.rel) { state.base = null; if (state.contentView === 'base') state.contentView = 'day'; }
+        await refreshTree(); render();
+      }); } }],
   });
 }
 
