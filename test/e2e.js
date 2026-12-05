@@ -2096,6 +2096,15 @@ app.whenReady().then(() => setTimeout(async () => {
       if (process.env.MUFKA_E2E_SHOTS) fs.writeFileSync(path.join(process.env.MUFKA_E2E_SHOTS, `base-embed-${process.env.MUFKA_E2E_THEME || 'system'}.png`), (await wc.capturePage()).toPNG());
       await clickEval('document.querySelector(".note-pane .base-view.embed .base-card[data-rel=\\"Bookbase/Sapiens.md\\"]")', 'Sapiens card');
       assert(await waitFor('document.querySelector(".note-title")?.textContent === "Sapiens"', 3000), 'the card did not open its note');
+      // The open base is deleted from its ⋯ menu after asking.
+      await clickEval(row('Books'), 'Books.base');
+      assert(await waitFor('!!document.querySelector(".base-pane")', 3000), 'the base did not open again');
+      await hoverClickEval(`${row('Books')}?.querySelector('.menu-btn')`, 'menu of Books');
+      await clickMenuItem('Delete');
+      assert(await waitFor('/Delete “Books”/.test(document.querySelector(".plan-dialog")?.textContent || "")', 2000), 'delete was not asked');
+      await clickEval(`[...document.querySelectorAll('.plan-dialog button')].find(b => b.textContent === 'Delete')`, 'Delete');
+      assert(await waitFor2(() => !fs.existsSync(path.join(dir, 'Books.base')), 3000), 'Books.base not deleted');
+      assert(await waitFor(`!(${row('Books')}) && !document.querySelector(".base-pane")`, 3000), 'the deleted base is still shown');
     });
 
     // 64e4. Tasks queries: a ```tasks block lists open tasks from across the
