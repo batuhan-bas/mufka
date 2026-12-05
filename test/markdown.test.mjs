@@ -342,3 +342,16 @@ test('an audio embed plays in place; a plain link to it stays a link', () => {
   assert.equal(audio.getAttribute('controls'), '');
   assert.equal(findAll(p, 'a').filter((a) => a.getAttribute('class') === 'att-file').length, 1);
 });
+
+test('math goes to the math renderer the app sets; without one its source shows', async () => {
+  const { setMathRenderer } = await import('../lib/markdown.mjs');
+  const [p, block] = render('Area $\\pi r^2$ here\n\n$$\nx^2\n$$');
+  const span = findAll(p, 'span').find((s) => s.getAttribute('class') === 'math');
+  assert.equal(span.textContent, '$\\pi r^2$');
+  assert.equal(block.getAttribute('class'), 'math math-block');
+  assert.equal(block.textContent, '$$x^2$$');
+  const seen = [];
+  setMathRenderer((tex, display) => { seen.push([tex, display]); return doc.createElement('math-out'); });
+  try { render('$a$ and\n\n$$\nb\n$$'); } finally { setMathRenderer(null); }
+  assert.deepEqual(seen, [['a', false], ['b', true]]);
+});

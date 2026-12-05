@@ -2131,6 +2131,18 @@ app.whenReady().then(() => setTimeout(async () => {
       assert(await waitFor('document.querySelector(".note-title")?.textContent === "Home"', 3000), 'the task\'s note did not open');
     });
 
+    // 64e4b. Math: $…$ and $$…$$ are drawn with KaTeX (its fonts load);
+    //        dollar amounts stay text.
+    await step('64e4b', 'math: inline and block formulas drawn, prices stay text', async () => {
+      fs.writeFileSync(path.join(tvault, 'Physics.md'), '# Physics\n\nEnergy is $E=mc^2$ and the fare was $5 or $10.\n\n$$\n\\int_0^1 x^2\\,dx = \\frac{1}{3}\n$$\n');
+      await sleep(900);
+      await press('O', ['meta']); await typeText('Physics'); await enter();
+      assert(await waitFor('!!document.querySelector(".note-pane span.math .katex") && !!document.querySelector(".note-pane div.math-block .katex-display")', 4000), `math not drawn: ${await js('document.querySelector(".note-pane")?.textContent')}`);
+      assert(await js('/the fare was \\$5 or \\$10\\./.test(document.querySelector(".note-pane").textContent)'), 'dollar amounts did not stay text');
+      assert(await waitFor('[...document.fonts].some(f => /KaTeX_Main/.test(f.family) && f.status === "loaded")', 4000), 'KaTeX fonts did not load');
+      if (process.env.MUFKA_E2E_SHOTS) fs.writeFileSync(path.join(process.env.MUFKA_E2E_SHOTS, `math-${process.env.MUFKA_E2E_THEME || 'system'}.png`), (await wc.capturePage()).toPNG());
+    });
+
     // 64f. Right-click menus: a note's path is copied, it is duplicated and
     //      moved; a drawing in the sidebar is renamed (keeping .excalidraw)
     //      and deleted after asking.

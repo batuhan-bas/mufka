@@ -12,7 +12,7 @@ import { genId, searchPlans, foldTR, byTimeThenCreated } from '../lib/plans.mjs'
 import { occursOn, describeRecur, repeatChoices, recurFromChoice, choiceFromRecur } from '../lib/recur.mjs';
 import { duePlans } from '../lib/notify.mjs';
 import { mergeOutside } from '../lib/outside.mjs';
-import { renderMarkdown, toggleTaskLine } from '../lib/markdown.mjs';
+import { renderMarkdown, toggleTaskLine, setMathRenderer } from '../lib/markdown.mjs';
 import {
   buildTree, TREE_SORTS, flattenNotes, resolveLink, folderOf, joinRel, canMoveInto,
   leafOf, placeInOrder, remapOrder, forgetOrder, titleOf as noteTitleOf,
@@ -34,6 +34,7 @@ import { baseView } from './bases-view.js';
 import { collectTasks, runTasksQuery, completeTaskLine } from '../lib/tasks-query.mjs';
 import { tasksBlock as tasksQueryView } from './tasks-view.js';
 import { createMermaid } from './mermaid-view.js';
+import { mathNode } from './math.js';
 import { budgetCard, addButton, decorateBudgetTable, categoryColours, moneyFormat, openAddDialog } from './budget-view.js';
 import { habitsCard, decorateHabitTable, addHabitButton, openHabitDialog } from './habits-view.js';
 import { jobStrip, jobsBoard, openJobDialog } from './jobs-view.js';
@@ -3107,6 +3108,7 @@ const dataview = createDataview({
 });
 
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+setMathRenderer(mathNode);
 const mermaid = createMermaid({ render: (code) => notesApi.renderMermaid(code), theme: () => (darkQuery.matches ? 'dark' : 'light') });
 // Appearance changed (Settings, or the system's while following it): redraw
 // what has colours of its own — diagrams, drawings' previews, the right pane.

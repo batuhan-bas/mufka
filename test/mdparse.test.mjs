@@ -21,3 +21,15 @@ test('frontmatterRows returns null for data it does not understand', () => {
   assert.equal(frontmatterRows('- orphan item'), null);
   assert.equal(frontmatterRows('key:value-without-space'), null);
 });
+
+test('math: $…$ inline and $$…$$ blocks; dollar amounts stay text, as in Obsidian', () => {
+  const kinds = (s) => parseMarkdown(s).children[0].children.map((n) => `${n.type}:${n.value}`);
+  assert.deepEqual(kinds('Mass $E=mc^2$ here'), ['text:Mass ', 'inlineMath:E=mc^2', 'text: here']);
+  assert.deepEqual(kinds('Price $5 and $10 today'), ['text:Price $5 and $10 today']);
+  assert.deepEqual(kinds('$120k - $150k range'), ['text:$120k - $150k range']);
+  assert.deepEqual(kinds('$ x $ and $x$5'), ['text:$ x $ and $x$5']);
+  assert.deepEqual(kinds('not \\$x$'), ['text:not $x$']);
+  const block = parseMarkdown('$$\n\\frac{a}{b}\n$$').children[0];
+  assert.equal(block.type, 'math');
+  assert.equal(block.value, '\\frac{a}{b}');
+});
