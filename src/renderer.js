@@ -6062,9 +6062,11 @@ function shortcutsSection() {
   return sec;
 }
 
-// The pages of Settings, in the order of the list on the left.
+// The pages of Settings, in the order of the list on the left. The App Store
+// version has no AI clients page and no Updates (the App Store updates it).
 const SETTINGS_PAGES = [['general', 'General', 'settings'], ['appearance', 'Appearance', 'tiPalette'],
-  ['shortcuts', 'Shortcuts', 'command'], ['calendars', 'Calendars', 'calendar'], ['voice', 'Voice', 'mic'], ['ai', 'AI clients (MCP)', 'tiSparkles']];
+  ['shortcuts', 'Shortcuts', 'command'], ['calendars', 'Calendars', 'calendar'], ['voice', 'Voice', 'mic'], ['ai', 'AI clients (MCP)', 'tiSparkles']]
+  .filter(([id]) => !(notesApi.isStore && id === 'ai'));
 function openSettings(page = 'general') {
   if (settingsLayer) settingsLayer._close();
   const layer = elem('div', 'palette-layer');
@@ -6111,7 +6113,7 @@ function openSettings(page = 'general') {
     elem('span', 'conn-note', 'Dictation on your computer, free and offline: speak and the text goes where the caret is. Use Handy\'s own shortcut (⌥Space by default) anywhere, or in a note the microphone button (⇧⌘D). File → New Note from Audio… turns a recording or an audio file into a note.'));
   const handySide = elem('div', 'conn-side');
   handyRow.append(handyText, handySide);
-  section.append(handyRow);
+  if (!notesApi.isStore) section.append(handyRow);
   const drawHandy = () => {
     handySide.replaceChildren();
     if (voice.handy) handySide.append(elem('span', 'conn-state ok', 'Installed'), elem('span', 'conn-info', 'Its own shortcut works too; set it in Handy'));
@@ -6151,7 +6153,7 @@ function openSettings(page = 'general') {
   const nav = elem('nav', 'settings-nav');
   nav.setAttribute('aria-label', 'Settings pages');
   const pages = elem('div', 'settings-pages');
-  const content = { general: [updatesSection(), vaultSection()], appearance: [appearanceSection()], shortcuts: [shortcutsSection()], calendars: [calSection], voice: [section], ai: [mcpSection()] };
+  const content = { general: notesApi.isStore ? [vaultSection()] : [updatesSection(), vaultSection()], appearance: [appearanceSection()], shortcuts: [shortcutsSection()], calendars: [calSection], voice: [section], ai: [mcpSection()] };
   const show = (id) => {
     for (const b of nav.children) { const on = b.dataset.page === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
     for (const pg of pages.children) pg.hidden = pg.dataset.page !== id;
