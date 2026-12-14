@@ -5,6 +5,7 @@
 import { app, BrowserWindow, ipcMain, Notification, dialog, Menu, Tray, shell, nativeTheme, clipboard, nativeImage, protocol, safeStorage, net, session, systemPreferences, globalShortcut, screen } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
+import os from 'node:os';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +43,14 @@ function loadPage(win, page) {
   if (!app.isPackaged && devUrl) return win.loadURL(`${devUrl}/${page}`);
   return win.loadFile(path.join(__dirname, '../renderer', page));
 }
+
+// The Mac App Store build (electron-builder.mas.cjs) runs in the App Sandbox:
+// the App Store updates it, and the AI clients (MCP) and Handy, which need
+// other programs to reach Mufka or the other way round, are left out.
+// MUFKA_STORE=1 shows the store version's screens in a normal build.
+const STORE = Boolean(process.mas) || process.env.MUFKA_STORE === '1';
+// The user's real home: in the sandbox app.getPath('home') is the app's container.
+const realHome = () => os.userInfo().homedir;
 
 // The custom scheme that serves vault attachments must be registered as a
 // privileged (standard, secure) scheme before the app is ready, so the renderer
@@ -112,6 +121,7 @@ function writeStore(data) {
 // Handy (started hidden first when it is not running).
 // MUFKA_HANDY_PATH points at another program (the e2e test's stand-in).
 function handyPath() {
+  if (STORE) return null;
   const home = app.getPath('home');
   const places = process.env.MUFKA_HANDY_PATH ? [process.env.MUFKA_HANDY_PATH]
     : process.platform === 'darwin' ? ['/Applications/Handy.app/Contents/MacOS/handy', path.join(home, 'Applications/Handy.app/Contents/MacOS/handy')]
@@ -333,7 +343,7 @@ function startTray() {
 
 
 // --- settings -------------------------------------------------------------
-// <userData>/settings.json: { vaultPath?, theme?, vaultRoot?, mcp? }. Unknown
+// <userData>/settings.json: { vaultPath?, vaultBookmark? (store build), theme?, vaultRoot?, mcp? }. Unknown
 // keys are kept. vaultRoot and mcp are read by the MCP server (mcp/).
 
 function settingsPath() { return path.join(app.getPath('userData'), 'settings.json'); }
@@ -406,7 +416,7 @@ function checkForUpdates() {
   updater.checkForUpdates().catch((err) => setUpdateState({ state: 'error', error: err.message.split('\n')[0] }));
 }
 function initUpdates() {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || STORE) return;
   updater = electronUpdater.autoUpdater;
   updater.logger = console;
   updater.autoDownload = true;
@@ -463,7 +473,17 @@ function moveNotesToDocuments() {
 }
 // Set at startup and when the user switches vaults.
 let vault = { root: null, custom: false, missing: null };
+// The store build reaches a folder outside its sandbox only through the
+// bookmark macOS handed over when the user picked it, opened on every start.
+let stopVaultAccess = null;
+function openVaultAccess() {
+  if (stopVaultAccess) { stopVaultAccess(); stopVaultAccess = null; }
+  const mark = readSettings().vaultBookmark;
+  if (!process.mas || typeof mark !== 'string' || !mark) return;
+  try { stopVaultAccess = app.startAccessingSecurityScopedResource(mark); } catch (err) { console.error(`Notes folder bookmark: ${err.message}`); }
+}
 function loadVault() {
+  openVaultAccess();
   vault = resolveVaultRoot(readSettings(), defaultNotesRoot(), isDir);
   // The MCP server runs without Electron and cannot ask for the Documents
   // folder (redirected on some Windows setups); it reads the root from here.
@@ -606,7 +626,7 @@ function attachAddFiles(paths, noteDir) {
 // the folder the user last picked (Documents until then).
 let lastDialogDir = null;
 function dialogPath(fileName = '') {
-  return path.join(lastDialogDir || app.getPath('documents'), fileName);
+  return path.join(lastDialogDir || (STORE ? path.join(realHome(), 'Documents') : app.getPath('documents')), fileName);
 }
 function rememberDialogDir(filePath) {
   if (filePath) lastDialogDir = path.dirname(filePath);
@@ -1747,8 +1767,8 @@ function watchVault() {
 
 // Remember the folder (null = back to the default), rebuild the menu and reload
 // every window so all views start clean against the new vault.
-function setVault(folder) {
-  writeSettings({ vaultPath: folder || undefined });
+function setVault(folder, bookmark) {
+  writeSettings({ vaultPath: folder || undefined, vaultBookmark: (folder && bookmark) || undefined });
   loadVault();
   watchVault();
   buildMenu();
@@ -1762,15 +1782,34 @@ async function chooseVault() {
     message: 'The folder your notes live in (e.g. an Obsidian vault). Its .md files become your notes.',
     defaultPath: dialogPath(),
     properties: ['openDirectory', 'createDirectory'],
+    securityScopedBookmarks: Boolean(process.mas),
   });
   if (res.canceled || !res.filePaths.length) return;
   const folder = res.filePaths[0];
-  const error = vaultChoiceError(folder, { home: app.getPath('home'), userData: app.getPath('userData') });
+  const error = vaultChoiceError(folder, { home: realHome(), userData: app.getPath('userData') });
   if (error) {
     await dialog.showMessageBox(win, { type: 'warning', message: error, detail: folder });
     return;
   }
-  setVault(folder);
+  setVault(folder, res.bookmarks && res.bookmarks[0]);
+}
+
+// The store build starts with its notes inside its own container, out of
+// sight in Finder; on the first start it asks once where they should live.
+async function askNotesFolderOnce(win) {
+  const s = readSettings();
+  if (!STORE || s.notesFolderAsked || typeof s.vaultPath === 'string') return;
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'question',
+    message: 'Where should your notes live?',
+    detail: 'Mufka keeps every note as a Markdown file. Choose a folder you can see in Finder, such as one in Documents, or an Obsidian vault. You can change it later in Settings → General.',
+    buttons: ['Choose Folder…', 'Keep Them in Mufka'],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  // Recorded once answered, so a start that never got that far asks again.
+  writeSettings({ notesFolderAsked: true });
+  if (response === 0) await chooseVault();
 }
 
 // A saved vault that is gone (unplugged drive, renamed folder) falls back to the
@@ -1880,6 +1919,7 @@ const { trustedSender, assertTrustedSender, wrap } = createSenderCheck({
 });
 
 ipcMain.on('mufka:isPackaged', (event) => { event.returnValue = trustedSender(event) && app.isPackaged; });
+ipcMain.on('mufka:isStore', (event) => { event.returnValue = trustedSender(event) && STORE; });
 
 ipcMain.handle('planner:load', (event) => { assertTrustedSender(event); return readStore(); });
 
@@ -2126,7 +2166,7 @@ app.whenReady().then(() => {
   initUpdates();
   startTray();
   const win = createWindow();
-  win.webContents.once('did-finish-load', () => warnIfVaultMissing(win));
+  win.webContents.once('did-finish-load', () => { warnIfVaultMissing(win); askNotesFolderOnce(win); });
   app.on('activate', () => {
     if (!mainWindow()) createWindow();
   });

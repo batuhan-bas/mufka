@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('planner', {
 });
 
 contextBridge.exposeInMainWorld('notes', {
+  // The Mac App Store build: no updater, no AI clients (MCP), no Handy.
+  isStore: ipcRenderer.sendSync('mufka:isStore'),
   tree: () => ipcRenderer.invoke('notes:tree'),
   all: () => ipcRenderer.invoke('notes:all'),
   // What changed in the vault since `version` (-1: everything): { version, full, changed, removed }.
