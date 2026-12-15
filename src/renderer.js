@@ -5638,6 +5638,9 @@ function openCoverPicker(key) {
 // Toggle between the live-preview block editor and the raw-source textarea.
 function setNoteView(view) {
   flushActiveEditor();
+  // Leaving the source view without focus in it is not a blur: save now, or a
+  // change elsewhere in the vault would bring back the text on disk.
+  document.getElementById('note-editor')?._savePending?.();
   state.noteView = view;
   state.blockEdit = null;
   render();
@@ -6545,6 +6548,7 @@ async function showUnusedAttachments() {
 function wireAutosaveNote(ta) {
   let timer = null;
   const save = async () => {
+    timer = null;
     state.noteContent = ta.value;
     state.noteCache.set(state.openNote, ta.value);
     await saveOpenNote(ta.value);
@@ -6562,6 +6566,7 @@ function wireAutosaveNote(ta) {
   };
   ta.addEventListener('input', () => { state.noteContent = ta.value; clearTimeout(timer); timer = setTimeout(save, 500); });
   ta.addEventListener('blur', () => { clearTimeout(timer); save(); });
+  ta._savePending = () => { if (timer) { clearTimeout(timer); save(); } };
 }
 
 function startRenameNote() {
