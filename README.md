@@ -520,6 +520,8 @@ MAIN_VITE_GOOGLE_CLIENT_SECRET=…
 ```
 
 Without it, Settings shows Google as "not set up"; everything else works.
+The builds for Releases and the Mac App Store (`dist:release`,
+`dist:win-release`, `dist:mas`) stop without it.
 Microsoft uses Mufka's public app registration (`lib/calendar.mjs`).
 
 Bump `version` in `package.json` before building a new copy, so people can

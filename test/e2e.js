@@ -119,6 +119,10 @@ async function press(keyCode, modifiers = []) {
   wc.sendInputEvent({ type: 'keyDown', keyCode, modifiers }); wc.sendInputEvent({ type: 'keyUp', keyCode, modifiers }); await sleep(140);
 }
 const enter = () => press('Return');
+// Enter in the quick note window, which may close it before the key is released.
+function quickEnter(q) {
+  for (const e of [{ type: 'keyDown', keyCode: 'Return' }, { type: 'char', keyCode: '\r' }, { type: 'keyUp', keyCode: 'Return' }]) if (!q.isDestroyed()) q.webContents.sendInputEvent(e);
+}
 const cmdZ = () => press('Z', ['meta']);
 async function retype(sel, text) {
   await clickSel(sel);
@@ -1213,7 +1217,7 @@ app.whenReady().then(() => setTimeout(async () => {
       await press('O', ['meta']); await typeText('G2'); await enter();
       assert(await waitFor('document.querySelector(".note-title")?.textContent === "G2"', 3000), 'G2 did not open');
       assert(await waitFor('/^2 backlinks · 2 words · 18 characters$/.test(document.getElementById("status-bar")?.textContent || "")', 3000), `status bar wrong: ${await js('document.getElementById("status-bar")?.textContent')}`);
-      await clickSel('#pane-actions .menu-btn, #pane-actions button[aria-label="Options"]');
+      await openMenuByAnchor(`document.querySelector('#pane-actions .menu-btn, #pane-actions button[aria-label="Options"]')`);
       await clickMenuItem('Bookmark');
       await press('2', ['meta']);
       assert(await waitFor('[...document.querySelectorAll(".bookmark-row")].some(b => b.textContent === "G2")', 3000), 'bookmark not listed');
@@ -1222,7 +1226,7 @@ app.whenReady().then(() => setTimeout(async () => {
       await press('O', ['meta']); await typeText('G3'); await enter();
       await clickEval('[...document.querySelectorAll(".bookmark-row")].find(b => b.textContent === "G2")', 'bookmark row');
       assert(await waitFor('document.querySelector(".note-title")?.textContent === "G2"', 3000), 'bookmark click did not open');
-      await clickSel('#pane-actions button[aria-label="Options"]');
+      await openMenuByAnchor(`document.querySelector('#pane-actions button[aria-label="Options"]')`);
       await clickMenuItem('Remove bookmark');
       assert(await waitFor('!document.querySelector(".bookmark-row")', 3000), 'bookmark not removed');
     });
@@ -2507,7 +2511,7 @@ app.whenReady().then(() => setTimeout(async () => {
         // "Name: text" waits for the main process to find the note.
         for (let i = 0; i < 30 && text.includes(':') && (await qjs('document.querySelector(".quick-to").textContent')) === "→ Today's daily note"; i++) await sleep(100);
         const chip = await qjs('document.querySelector(".quick-to").textContent');
-        q.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Return' }); q.webContents.sendInputEvent({ type: 'char', keyCode: '\r' }); q.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Return' });
+        quickEnter(q);
         for (let i = 0; i < 40 && !q.isDestroyed(); i++) await sleep(100);
         assert(q.isDestroyed(), 'the quick note window did not close');
         return chip;
@@ -2544,14 +2548,14 @@ app.whenReady().then(() => setTimeout(async () => {
         q.webContents.sendInputEvent({ type: 'mouseUp', x: r.x, y: r.y, button: 'left', clickCount: 1 });
         assert(await qwait('document.querySelector(".quick-mic").classList.contains("rec") && /Stop/.test(document.querySelector(".quick-mic").textContent)', 6000), 'mic did not turn into Stop');
         assert(await qjs('/Listening/.test(document.querySelector(".quick-hint").textContent) && document.querySelector(".quick-input").placeholder.startsWith("Listening")'), 'not shown as listening');
-        q.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Return' }); q.webContents.sendInputEvent({ type: 'char', keyCode: '\r' }); q.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Return' });
+        quickEnter(q);
         assert(await qwait('document.querySelector(".quick-input").placeholder === "Writing it down…" && /writing down/.test(document.querySelector(".quick-hint").textContent)'), 'not shown as writing it down');
         assert(!q.isDestroyed(), 'Enter while listening closed the box');
-        const toggles = fs.readFileSync(log, 'utf8').split('\n').filter((l) => l === '--toggle-transcription').length;
-        assert(toggles === 2, `Handy toggled ${toggles} times`);
+        const toggles = () => fs.readFileSync(log, 'utf8').split('\n').filter((l) => l === '--toggle-transcription').length;
+        assert(await waitFor2(() => toggles() === 2, 4000), `Handy toggled ${toggles()} times`);
         q.webContents.insertText('Buy stamps');
         assert(await qwait('/Check it/.test(document.querySelector(".quick-hint").textContent) && !document.querySelector(".quick-mic").classList.contains("wait")'), 'not asked to check the text');
-        q.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Return' }); q.webContents.sendInputEvent({ type: 'char', keyCode: '\r' }); q.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Return' });
+        quickEnter(q);
         for (let i = 0; i < 40 && !q.isDestroyed(); i++) await sleep(100);
         assert(q.isDestroyed(), 'the quick note window did not close');
         const f = fs.readdirSync(tvault, { recursive: true }).find((p) => path.basename(String(p)) === `${todayKey}.md`);
