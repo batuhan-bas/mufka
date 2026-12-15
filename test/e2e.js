@@ -705,6 +705,22 @@ app.whenReady().then(() => setTimeout(async () => {
       assert(await waitFor(`[...document.querySelectorAll('.note-pane .md a.att-file')].some(a=>a.getAttribute('data-att')==='Attachments/belge.pdf')`, 5000), 'pdf file link not rendered');
     });
 
+    // 26b. Back from the source view before the autosave, while another file in
+    //      the vault changes: the new text stays on screen. The editor has no
+    //      focus (Mufka behind another window), so leaving it is not a blur.
+    await step('26b', 'a vault change right after typing does not bring back the old text', async () => {
+      await toSource();
+      await js(`(() => { const ta = document.querySelector('#note-editor'); ta.blur(); ta.value += '\\nson eklenen satir'; ta.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+      await press('E', ['meta']);
+      wc.send('notes:changed');
+      await sleep(400);
+      const shown = `document.querySelector('.note-pane .note-body')?.textContent.includes('son eklenen satir')`;
+      assert(await js(shown), 'the text just typed is gone from the note');
+      assert(await waitFor2(() => fs.readFileSync(path.join(notesDir, 'EkNot.md'), 'utf8').includes('son eklenen satir'), 3000), 'the text just typed was not saved');
+      await sleep(300);
+      assert(await js(shown), 'the text just typed is gone after the save');
+    });
+
     // 27. The attachment protocol serves files inside the vault only: an
     //     encoded ../ escape and a file in a dot folder are refused.
     await step(27, 'protocol refuses out-of-vault path', async () => {
@@ -2503,6 +2519,7 @@ app.whenReady().then(() => setTimeout(async () => {
         let q = null;
         for (let i = 0; i < 40 && !q; i++) { await sleep(100); q = BrowserWindow.getAllWindows().find((w) => w.webContents !== wc && !w.isDestroyed() && w.getSize()[1] < 200); }
         assert(q, 'no quick note window');
+        q.removeAllListeners('blur'); // the box closes when it loses focus: not because this computer is in use
         const qjs = (c) => q.webContents.executeJavaScript(c);
         for (let i = 0; i < 40 && !(await qjs('!!document.querySelector(".quick-input")').catch(() => false)); i++) await sleep(100);
         q.focus();
@@ -2538,6 +2555,7 @@ app.whenReady().then(() => setTimeout(async () => {
         let q = null;
         for (let i = 0; i < 40 && !q; i++) { await sleep(100); q = BrowserWindow.getAllWindows().find((w) => w.webContents !== wc && !w.isDestroyed() && w.getSize()[1] < 200); }
         assert(q, 'no quick note window');
+        q.removeAllListeners('blur'); // the box closes when it loses focus: not because this computer is in use
         const qjs = (c) => q.webContents.executeJavaScript(c);
         const qwait = async (c, ms = 4000) => { for (let i = 0; i < ms / 100; i++) { if (await qjs(c).catch(() => false)) return true; await sleep(100); } return false; };
         assert(await qwait('!!document.querySelector(".quick-mic") && !document.querySelector(".quick-mic").hidden'), 'no mic in the quick box');
