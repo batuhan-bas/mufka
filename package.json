@@ -25,6 +25,7 @@
     "dist:mas": "npm run build && electron-builder --mac --config electron-builder.mas.cjs --publish never",
     "dist:mas-dev": "npm run build && MUFKA_MAS_DEV=1 electron-builder --mac --config electron-builder.mas.cjs --publish never",
     "dist:win": "npm run build && electron-builder --win --x64 --publish never",
+    "dist:msstore": "npm run build && electron-builder --win --config electron-builder.msstore.cjs --publish never",
     "sign:dev": "node scripts/sign-mac.mjs node_modules/electron/dist/Electron.app"
   },
   "build": {
