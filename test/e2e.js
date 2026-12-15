@@ -2519,6 +2519,7 @@ app.whenReady().then(() => setTimeout(async () => {
         let q = null;
         for (let i = 0; i < 40 && !q; i++) { await sleep(100); q = BrowserWindow.getAllWindows().find((w) => w.webContents !== wc && !w.isDestroyed() && w.getSize()[1] < 200); }
         assert(q, 'no quick note window');
+        q.removeAllListeners('blur'); // the box closes when it loses focus: not because this computer is in use
         const qjs = (c) => q.webContents.executeJavaScript(c);
         for (let i = 0; i < 40 && !(await qjs('!!document.querySelector(".quick-input")').catch(() => false)); i++) await sleep(100);
         q.focus();
@@ -2554,6 +2555,7 @@ app.whenReady().then(() => setTimeout(async () => {
         let q = null;
         for (let i = 0; i < 40 && !q; i++) { await sleep(100); q = BrowserWindow.getAllWindows().find((w) => w.webContents !== wc && !w.isDestroyed() && w.getSize()[1] < 200); }
         assert(q, 'no quick note window');
+        q.removeAllListeners('blur'); // the box closes when it loses focus: not because this computer is in use
         const qjs = (c) => q.webContents.executeJavaScript(c);
         const qwait = async (c, ms = 4000) => { for (let i = 0; i < ms / 100; i++) { if (await qjs(c).catch(() => false)) return true; await sleep(100); } return false; };
         assert(await qwait('!!document.querySelector(".quick-mic") && !document.querySelector(".quick-mic").hidden'), 'no mic in the quick box');
