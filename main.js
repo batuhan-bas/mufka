@@ -44,11 +44,12 @@ function loadPage(win, page) {
   return win.loadFile(path.join(__dirname, '../renderer', page));
 }
 
-// The Mac App Store build (electron-builder.mas.cjs) runs in the App Sandbox:
-// the App Store updates it, and the AI clients (MCP) and Handy, which need
-// other programs to reach Mufka or the other way round, are left out.
+// The store builds: the Mac App Store one (electron-builder.mas.cjs) runs in
+// the App Sandbox, the Microsoft Store one (electron-builder.msstore.cjs) is an
+// MSIX package. The store updates them, and the AI clients (MCP) and Handy,
+// which need other programs to reach Mufka or the other way round, are left out.
 // MUFKA_STORE=1 shows the store version's screens in a normal build.
-const STORE = Boolean(process.mas) || process.env.MUFKA_STORE === '1';
+const STORE = Boolean(process.mas || process.windowsStore) || process.env.MUFKA_STORE === '1';
 // The user's real home: in the sandbox app.getPath('home') is the app's container.
 const realHome = () => os.userInfo().homedir;
 
@@ -626,7 +627,7 @@ function attachAddFiles(paths, noteDir) {
 // the folder the user last picked (Documents until then).
 let lastDialogDir = null;
 function dialogPath(fileName = '') {
-  return path.join(lastDialogDir || (STORE ? path.join(realHome(), 'Documents') : app.getPath('documents')), fileName);
+  return path.join(lastDialogDir || (process.mas ? path.join(realHome(), 'Documents') : app.getPath('documents')), fileName);
 }
 function rememberDialogDir(filePath) {
   if (filePath) lastDialogDir = path.dirname(filePath);
@@ -1794,11 +1795,12 @@ async function chooseVault() {
   setVault(folder, res.bookmarks && res.bookmarks[0]);
 }
 
-// The store build starts with its notes inside its own container, out of
+// The Mac store build starts with its notes inside its own container, out of
 // sight in Finder; on the first start it asks once where they should live.
+// The Windows one keeps them in Documents/Mufka like the Releases build.
 async function askNotesFolderOnce(win) {
   const s = readSettings();
-  if (!STORE || s.notesFolderAsked || typeof s.vaultPath === 'string') return;
+  if (!STORE || process.windowsStore || s.notesFolderAsked || typeof s.vaultPath === 'string') return;
   const { response } = await dialog.showMessageBox(win, {
     type: 'question',
     message: 'Where should your notes live?',

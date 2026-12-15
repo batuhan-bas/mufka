@@ -1,0 +1,44 @@
+name: Microsoft Store package
+
+# Run by hand (Actions → Microsoft Store package → Run workflow): builds the
+# unsigned .appx packages for Partner Center, which signs them. Download them
+# from the run's artifacts and upload them under Packages in the submission.
+#
+# The Google Calendar client comes from the repository secrets
+# MAIN_VITE_GOOGLE_CLIENT_ID and MAIN_VITE_GOOGLE_CLIENT_SECRET (the same
+# values as .env.local); without them the package has no Google Calendar.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Google Calendar client
+        env:
+          ID: ${{ secrets.MAIN_VITE_GOOGLE_CLIENT_ID }}
+          SECRET: ${{ secrets.MAIN_VITE_GOOGLE_CLIENT_SECRET }}
+        run: |
+          if [ -z "$ID" ]; then echo "::warning::No Google Calendar client in the secrets"; exit 0; fi
+          printf 'MAIN_VITE_GOOGLE_CLIENT_ID=%s\nMAIN_VITE_GOOGLE_CLIENT_SECRET=%s\n' "$ID" "$SECRET" > .env.local
+      - run: npm run dist:msstore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msstore-packages
+          path: dist/*.appx
+          if-no-files-found: error
