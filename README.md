@@ -14,7 +14,7 @@ local and private.
 
 Made by [Calexis Labs](https://github.com/Calexis-Labs).
 
-**[mufka.app](https://mufka.app)** · [Download](https://github.com/batuhan-bas/mufka/releases/latest) · [Privacy](https://mufka.app/privacy) · [Support](https://mufka.app/support)
+**[mufka.app](https://mufka.app)** · [Download](https://github.com/batuhan-bas/mufka/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9PPL5LRLF2HQ) · [Privacy](https://mufka.app/privacy) · [Support](https://mufka.app/support)
 
 ![The Planner: the week with to-dos on top, an hour grid below and calendar meetings in their colour](docs/screenshots/planner.png)
 
@@ -333,6 +333,13 @@ Drag Mufka from Applications to the Trash. Your notes stay in
 ## Install it on Windows
 
 **Needs:** Windows 10 or 11, 64-bit.
+
+**The easy way:** get Mufka from the
+[Microsoft Store](https://apps.microsoft.com/detail/9PPL5LRLF2HQ). Windows shows
+no warning, and the Store keeps Mufka up to date. The Store version has no AI
+clients (MCP) and no dictation with Handy; for those, use the installer.
+
+**With the installer:**
 
 1. Download **`Mufka-<version>-Setup.exe`** from the
    [Releases](https://github.com/batuhan-bas/mufka/releases) page.
