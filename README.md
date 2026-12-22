@@ -14,7 +14,7 @@ local and private.
 
 Made by [Calexis Labs](https://github.com/Calexis-Labs).
 
-**[mufka.app](https://mufka.app)** · [Download](https://github.com/batuhan-bas/mufka/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9PPL5LRLF2HQ) · [Privacy](https://mufka.app/privacy) · [Support](https://mufka.app/support)
+**[mufka.app](https://mufka.app)** · [Download](https://github.com/batuhan-bas/mufka/releases/latest) · [App Store](https://apps.apple.com/app/id6847346638) · [Microsoft Store](https://apps.microsoft.com/detail/9PPL5LRLF2HQ) · [Privacy](https://mufka.app/privacy) · [Support](https://mufka.app/support)
 
 ![The Planner: the week with to-dos on top, an hour grid below and calendar meetings in their colour](docs/screenshots/planner.png)
 
@@ -302,6 +302,14 @@ Planner.
 ## Install it on a Mac
 
 **Needs:** macOS 12 Monterey or later, Apple silicon or Intel.
+
+**The easy way:** get Mufka from the
+[App Store](https://apps.apple.com/app/id6847346638), which keeps it up to date.
+The App Store version has no AI clients (MCP) and no dictation with Handy; for
+those, use the direct download. Already have the direct download? Stay with it:
+it updates itself, and the App Store version would replace it.
+
+**With the direct download:**
 
 1. Download **`Mufka-<version>-universal.dmg`** from the
    [Releases](https://github.com/batuhan-bas/mufka/releases) page (or build it
